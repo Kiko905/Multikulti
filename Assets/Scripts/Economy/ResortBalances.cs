@@ -74,6 +74,13 @@ namespace Multikulti.Economy
             }
         }
 
+        /// <summary>Puts back Coins and Energy from the saved game progress (SCRUM-85).</summary>
+        public void RestoreBalances(int savedCoins, int savedEnergy)
+        {
+            SetBalance(CoinWallet, Mathf.Max(0, savedCoins), "restored progress");
+            SetBalance(EnergyWallet, Mathf.Max(0, savedEnergy), "restored progress");
+        }
+
         void Set(ref int field, int value)
         {
             if (field == value) return;

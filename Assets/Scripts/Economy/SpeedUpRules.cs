@@ -119,6 +119,25 @@ namespace Multikulti.Economy
             queue.SpeedMultiplier = SpeedFactor;
         }
 
+        /// <summary>
+        /// Puts back the boost state of a building from a wave save (SCRUM-85): the uses of this wave and,
+        /// when a boost was running, its remaining seconds. Energy is not spent again.
+        /// </summary>
+        public void Restore(BuildingQueue queue, int uses, float remainingSeconds, float now)
+        {
+            if (queue == null) throw new ArgumentNullException(nameof(queue));
+            if (uses <= 0) return;
+            if (!m_Entries.TryGetValue(queue, out var entry))
+            {
+                entry = new Entry();
+                m_Entries.Add(queue, entry);
+            }
+            entry.Uses = Math.Min(uses, MaxPerBuildingPerWave);
+            entry.IsActive = remainingSeconds > 0f;
+            entry.EndsAt = entry.IsActive ? now + remainingSeconds : float.NegativeInfinity;
+            queue.SpeedMultiplier = entry.IsActive ? SpeedFactor : 1f;
+        }
+
         /// <summary>Ends every boost whose time is over.</summary>
         public void Tick(float now)
         {

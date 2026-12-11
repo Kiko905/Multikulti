@@ -78,9 +78,23 @@ namespace Multikulti.Waves
         public void RestorePaused(int wave)
         {
             if (wave < 1 || wave > WaveCount) throw new ArgumentOutOfRangeException(nameof(wave));
-            if (State != WaveState.AwaitingWave || Wave != 1) ThrowIllegal(WaveState.WavePaused);
+            // Wave is 1 at start, or already the saved wave when the game progress was restored first (SCRUM-85).
+            if (State != WaveState.AwaitingWave || (Wave != 1 && Wave != wave)) ThrowIllegal(WaveState.WavePaused);
             Wave = wave;
             MoveTo(WaveState.WavePaused, WaveState.AwaitingWave);
+        }
+
+        /// <summary>
+        /// The app starts with saved game progress (SCRUM-85): the next wave is the saved one, in AwaitingWave
+        /// ("Čaká na vlnu"). Only right after start, before any wave; WaveCount + 1 means all waves are finished.
+        /// The state does not change, so no transition is reported.
+        /// </summary>
+        public void RestoreWave(int wave)
+        {
+            if (wave < 1 || wave > WaveCount + 1) throw new ArgumentOutOfRangeException(nameof(wave));
+            if (State != WaveState.AwaitingWave || Wave != 1)
+                throw new InvalidOperationException($"Saved wave {wave} can be restored only at start.");
+            Wave = wave;
         }
 
         /// <summary>
