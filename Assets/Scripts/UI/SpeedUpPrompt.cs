@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Multikulti.Buildings;
 using Multikulti.Economy;
 using Multikulti.Waves;
@@ -11,6 +12,10 @@ namespace Multikulti.UI
     /// disabled and the row shows how much Energy is missing. A running boost shows its remaining seconds.
     /// Without enough Energy the button offers a voluntary rewarded video instead, when one is available (SCRUM-58).
     ///
+    /// The boost is optional, so its buttons are Secondary, never the main CTA (SCRUM-76). The building of an open
+    /// Sudden rush prompt is left out (the prompt offers the same boost), and while a rewarded video plays its card
+    /// is the screen, so the panel waits behind it.
+    ///
     /// Shown only in WaveActive. Added to the WaveLoop object at runtime, so the scene does not change.
     /// Graybox IMGUI until the S2 art.
     /// </summary>
@@ -23,6 +28,7 @@ namespace Multikulti.UI
         WaveLoop m_Loop;
         SpeedUpService m_Service;
         RewardedVideoService m_Video;
+        SuddenRushPrompt m_Rush;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -38,15 +44,32 @@ namespace Multikulti.UI
         {
             m_Service = GetComponent<SpeedUpService>();
             m_Video = GetComponent<RewardedVideoService>();
+            m_Rush = GetComponent<SuddenRushPrompt>();
+        }
+
+        /// <summary>True when the panel may show: the wave runs and no rewarded video covers the screen.</summary>
+        public bool CanShow => m_Loop != null && m_Service != null && m_Loop.Machine != null && m_Loop.Workers != null &&
+                               m_Loop.State == WaveState.WaveActive && (m_Video == null || !m_Video.IsPlaying);
+
+        /// <summary>Speed Up offers in the panel: overloaded buildings without the one of an open Sudden rush prompt.</summary>
+        public List<Building> VisibleOffers()
+        {
+            var offers = new List<Building>();
+            if (!CanShow) return offers;
+            var rush = m_Rush != null && m_Rush.IsShowing ? m_Rush.Target : null;
+            foreach (var building in m_Service.Offers())
+            {
+                if (building != rush)
+                    offers.Add(building);
+            }
+            return offers;
         }
 
         void OnGUI()
         {
-            if (m_Loop == null || m_Service == null || m_Loop.Machine == null || m_Loop.Workers == null ||
-                m_Loop.State != WaveState.WaveActive)
-                return;
+            if (!CanShow) return;
 
-            var offers = m_Service.Offers();
+            var offers = VisibleOffers();
             var running = 0;
             foreach (var building in m_Loop.Workers.Buildings)
             {
@@ -84,24 +107,22 @@ namespace Multikulti.UI
             // SCRUM-58: without enough Energy the button offers a voluntary rewarded video instead of the boost.
             var video = block == SpeedUpBlock.NotEnoughEnergy ? m_Video : null;
             var offerVideo = video != null && video.CanWatch(building);
-            var playing = video != null && video.IsPlaying;
 
             GUILayout.BeginHorizontal(GUILayout.Height(RowHeight - 4f));
             var text = block != SpeedUpBlock.NotEnoughEnergy ? $"{building.name} is overloaded"
                 : offerVideo ? $"{building.name} is overloaded\n<size=10>Out of Energy: watch a video for +{video.EnergyReward}</size>"
-                : playing ? $"{building.name} is overloaded\n<size=10>Video playing, Energy comes after it</size>"
                 : $"{building.name} is overloaded\n<size=10>Missing: {m_Service.MissingEnergy} Energy</size>";
             GUILayout.Label(text, RichLabel(12));
 
             if (offerVideo)
             {
-                if (GUILayout.Button($"Watch ad (+{video.EnergyReward})", GUILayout.Width(110f), GUILayout.Height(28f)))
+                if (CallToAction.Button($"Watch ad (+{video.EnergyReward})", CtaRole.Secondary, GUILayout.Width(110f), GUILayout.Height(28f)))
                     video.TryWatch(building);
             }
             else
             {
                 GUI.enabled = block == SpeedUpBlock.None;
-                if (GUILayout.Button($"Speed Up ({m_Service.Rules.EnergyCost})", GUILayout.Width(110f), GUILayout.Height(28f)))
+                if (CallToAction.Button($"Speed Up ({m_Service.Rules.EnergyCost})", CtaRole.Secondary, GUILayout.Width(110f), GUILayout.Height(28f)))
                     m_Service.TrySpeedUp(building);
                 GUI.enabled = true;
             }

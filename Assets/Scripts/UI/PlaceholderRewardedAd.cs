@@ -83,7 +83,8 @@ namespace Multikulti.UI
             GUILayout.BeginArea(new Rect(area.x + 12f, area.y + 8f, area.width - 24f, area.height - 16f));
             GUILayout.Label("<b>Rewarded video</b>  (placeholder)", RichLabel(15));
             GUILayout.Label($"Your resort keeps running. Reward in {Mathf.CeilToInt(m_Remaining)} s.", RichLabel(12));
-            if (GUILayout.Button("Close (no reward)", GUILayout.Height(28f)))
+            // SCRUM-76: the video itself is the screen; Close is only a way out, never a main action.
+            if (CallToAction.Button("Close (no reward)", CtaRole.Secondary, GUILayout.Height(28f)))
                 Skip();
             GUILayout.EndArea();
             GUI.matrix = Matrix4x4.identity;

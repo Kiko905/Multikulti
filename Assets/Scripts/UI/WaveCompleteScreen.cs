@@ -693,6 +693,7 @@ namespace Multikulti.UI
             var buttons = Row("Buttons", panel, new RectOffset(48, 48, 28, 0));
             m_ClaimButton = CreateButton("Claim Rewards", buttons.transform, k_ClaimColor, OnClaim, out m_ClaimText);
             m_ClaimText.color = k_PanelColor;
+            CallToAction.Mark(m_ClaimButton, CtaRole.Primary, "Claim Rewards");
 
             m_Root.SetActive(false);
         }
