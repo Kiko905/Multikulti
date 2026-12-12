@@ -12,9 +12,10 @@ namespace Multikulti.UI
     ///
     /// Move Worker here takes the Worker from the staffed building with the fewest pending units; the Worker goes
     /// to the only building without one, which is the building of the rush (WorkerRoster.ChooseTarget).
-    /// Use Energy to serve faster starts the Energy boost Speed Up at the building of the rush (SCRUM-57); the button
-    /// is disabled when the boost is blocked, e.g. without enough Energy or when the building already used it.
+    /// Use Energy to serve faster starts the Energy boost Speed Up at the building of the rush (SCRUM-57).
     /// Without enough Energy it becomes Watch ad, a voluntary rewarded video for Energy (SCRUM-58).
+    /// When neither can be used now (no Energy and no video left, or the building already used its boost), the prompt
+    /// shows only Move Worker here and Ignore: no greyed-out Energy button that would only say what is missing (SCRUM-89).
     ///
     /// One main CTA (SCRUM-76): Move Worker here is the filled main button, because moving a Worker is the core action
     /// and costs nothing. Use Energy / Watch ad is a plain Secondary button, Ignore only text. While a rewarded video
@@ -75,6 +76,22 @@ namespace Multikulti.UI
 
         public string PrimaryAction => IsShowing ? MainAction : null;
 
+        /// <summary>The optional Energy action the prompt offers now (SCRUM-89): Use Energy, Watch ad or none.</summary>
+        public RushEnergyOffer EnergyOffer
+        {
+            get
+            {
+                if (!IsShowing) return RushEnergyOffer.None;
+                var speedUp = GetComponent<SpeedUpService>();
+                if (speedUp == null) return RushEnergyOffer.None;
+                if (speedUp.CanSpeedUp(m_Target)) return RushEnergyOffer.UseEnergy;
+                var video = GetComponent<RewardedVideoService>();
+                return speedUp.BlockOf(m_Target) == SpeedUpBlock.NotEnoughEnergy && video != null && video.CanWatch(m_Target)
+                    ? RushEnergyOffer.WatchAd
+                    : RushEnergyOffer.None;
+            }
+        }
+
         void Update()
         {
             if (m_Target == null) return;
@@ -108,23 +125,26 @@ namespace Multikulti.UI
             GUILayout.BeginHorizontal();
             if (CallToAction.Button(MainAction, CtaRole.Primary, GUILayout.Height(32f), GUILayout.Width(140f)))
                 MoveWorkerHere();
-            var speedUp = GetComponent<SpeedUpService>();
-            var video = GetComponent<RewardedVideoService>();
-            if (speedUp != null && video != null && speedUp.BlockOf(m_Target) == SpeedUpBlock.NotEnoughEnergy &&
-                video.CanWatch(m_Target))
+            switch (EnergyOffer)
             {
-                // SCRUM-58: without Energy a voluntary rewarded video instead; the prompt stays for the boost after it.
-                if (CallToAction.Button($"Watch ad (+{video.EnergyReward} Energy)", CtaRole.Secondary, GUILayout.Height(32f)))
-                    video.TryWatch(m_Target);
+                case RushEnergyOffer.WatchAd:
+                {
+                    // SCRUM-58: without Energy a voluntary rewarded video instead; the prompt stays for the boost after it.
+                    var video = GetComponent<RewardedVideoService>();
+                    if (CallToAction.Button($"Watch ad (+{video.EnergyReward} Energy)", CtaRole.Secondary, GUILayout.Height(32f)))
+                        video.TryWatch(m_Target);
+                    break;
+                }
+                case RushEnergyOffer.UseEnergy:
+                {
+                    var speedUp = GetComponent<SpeedUpService>();
+                    if (CallToAction.Button($"Use Energy ({speedUp.Rules.EnergyCost})", CtaRole.Secondary, GUILayout.Height(32f)) &&
+                        speedUp.TrySpeedUp(m_Target))
+                        Close("Use Energy");
+                    break;
+                }
             }
-            else if (speedUp != null)
-            {
-                GUI.enabled = speedUp.CanSpeedUp(m_Target);
-                if (CallToAction.Button($"Use Energy ({speedUp.Rules.EnergyCost})", CtaRole.Secondary, GUILayout.Height(32f)) &&
-                    speedUp.TrySpeedUp(m_Target))
-                    Close("Use Energy");
-                GUI.enabled = true;
-            }
+            GUILayout.FlexibleSpace();
             if (CallToAction.Button("Ignore", CtaRole.Tertiary, GUILayout.Height(32f), GUILayout.Width(60f)))
                 Close("Ignore");
             GUILayout.EndHorizontal();
@@ -155,5 +175,13 @@ namespace Multikulti.UI
 
         static GUIStyle RichLabel(int size) =>
             new GUIStyle(GUI.skin.label) { richText = true, fontSize = size, wordWrap = true };
+    }
+
+    /// <summary>Optional Energy action of the Sudden rush prompt (SCRUM-89); None means the prompt shows no Energy button.</summary>
+    public enum RushEnergyOffer
+    {
+        None,
+        UseEnergy,
+        WatchAd
     }
 }

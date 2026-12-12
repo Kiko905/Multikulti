@@ -8,9 +8,13 @@ namespace Multikulti.UI
 {
     /// <summary>
     /// Offer of the Energy boost Speed Up (SCRUM-57): for every overloaded building a row
-    /// "Beach Bar is overloaded" with a Speed Up button and its Energy price. Without enough Energy the button is
-    /// disabled and the row shows how much Energy is missing. A running boost shows its remaining seconds.
+    /// "Beach Bar is overloaded" with a Speed Up button and its Energy price. A running boost shows its remaining seconds.
     /// Without enough Energy the button offers a voluntary rewarded video instead, when one is available (SCRUM-58).
+    ///
+    /// No pressure without Energy (SCRUM-89): when the player cannot afford the boost and no video is available,
+    /// the building is not offered at all. A greyed-out Speed Up with "Missing: 3 Energy" at every overloaded
+    /// building would remind the player the whole wave that they lack a currency, although the wave is fully
+    /// playable without it (GDD §7.5: Energy is an optional boost, never a gate).
     ///
     /// The boost is optional, so its buttons are Secondary, never the main CTA (SCRUM-76). The building of an open
     /// Sudden rush prompt is left out (the prompt offers the same boost), and while a rewarded video plays its card
@@ -51,7 +55,10 @@ namespace Multikulti.UI
         public bool CanShow => m_Loop != null && m_Service != null && m_Loop.Machine != null && m_Loop.Workers != null &&
                                m_Loop.State == WaveState.WaveActive && (m_Video == null || !m_Video.IsPlaying);
 
-        /// <summary>Speed Up offers in the panel: overloaded buildings without the one of an open Sudden rush prompt.</summary>
+        /// <summary>
+        /// Speed Up offers in the panel: overloaded buildings the player can boost now or get Energy for with a video,
+        /// without the one of an open Sudden rush prompt.
+        /// </summary>
         public List<Building> VisibleOffers()
         {
             var offers = new List<Building>();
@@ -59,11 +66,15 @@ namespace Multikulti.UI
             var rush = m_Rush != null && m_Rush.IsShowing ? m_Rush.Target : null;
             foreach (var building in m_Service.Offers())
             {
-                if (building != rush)
+                if (building != rush && !IsOnlyMissingEnergy(building))
                     offers.Add(building);
             }
             return offers;
         }
+
+        /// <summary>True when the only thing the row could show is that Energy is missing (SCRUM-89).</summary>
+        bool IsOnlyMissingEnergy(Building building) =>
+            m_Service.BlockOf(building) == SpeedUpBlock.NotEnoughEnergy && (m_Video == null || !m_Video.CanWatch(building));
 
         void OnGUI()
         {
@@ -109,9 +120,11 @@ namespace Multikulti.UI
             var offerVideo = video != null && video.CanWatch(building);
 
             GUILayout.BeginHorizontal(GUILayout.Height(RowHeight - 4f));
-            var text = block != SpeedUpBlock.NotEnoughEnergy ? $"{building.name} is overloaded"
-                : offerVideo ? $"{building.name} is overloaded\n<size=10>Out of Energy: watch a video for +{video.EnergyReward}</size>"
-                : $"{building.name} is overloaded\n<size=10>Missing: {m_Service.MissingEnergy} Energy</size>";
+            // SCRUM-89: the video is an optional extra, not a fix for a lack; rows that could only show
+            // missing Energy are left out in VisibleOffers.
+            var text = offerVideo
+                ? $"{building.name} is overloaded\n<size=10>Optional: a short video gives +{video.EnergyReward} Energy</size>"
+                : $"{building.name} is overloaded";
             GUILayout.Label(text, RichLabel(12));
 
             if (offerVideo)
