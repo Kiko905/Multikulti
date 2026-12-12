@@ -118,6 +118,7 @@ namespace Multikulti.UI
             var screenWidth = Screen.width / scale;
             var area = new Rect((screenWidth - Width) / 2f, 70f, Width, 118f);
             GUI.Box(area, GUIContent.none);
+            ImguiHitAreas.Register(area, scale);
             GUILayout.BeginArea(new Rect(area.x + 12f, area.y + 8f, area.width - 24f, area.height - 16f));
             GUILayout.Label($"<b>Sudden rush at {m_Target.name}!</b>", RichLabel(16));
             GUILayout.Label($"Extra guests want {m_Target.Need}. The wave keeps going.", RichLabel(12));

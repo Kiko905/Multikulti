@@ -1,7 +1,6 @@
 using Multikulti.Buildings;
 using Multikulti.Waves;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace Multikulti.Unlocks
@@ -23,7 +22,7 @@ namespace Multikulti.Unlocks
             var pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
             if (m_Service == null || m_Service.Map == null || m_Service.IsOpen) return;
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            if (ImguiHitAreas.IsPointerOverUi(pointer.position.ReadValue())) return;
 
             var camera = Camera.main;
             if (camera == null) return;

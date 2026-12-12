@@ -6,7 +6,8 @@ namespace Multikulti.Waves
     /// <summary>
     /// Keyboard shortcuts to walk through the wave loop in the graybox scene (SCRUM-26).
     /// L = next step of the loop, P = pause / resume (simulates the app going to the background),
-    /// R = delete the saved game, so the next start begins at wave 1 (SCRUM-85).
+    /// R = delete the saved game, so the next start begins at wave 1 (SCRUM-85),
+    /// F1 = show / hide the debug texts over the game (SCRUM-122).
     /// Keys used elsewhere: Space, W, S, E (BuildingDebugInput), N (WorkerManagerDebugInput).
     /// In WaveActive, L closes arrival early (skips the rest of wave_timer); the wave then ends by itself
     /// once every building has served all units (SCRUM-25).
@@ -32,6 +33,9 @@ namespace Multikulti.Waves
             // SCRUM-85: new game — the saved progress and wave are deleted, the next start begins at wave 1.
             if (keyboard.rKey.wasPressedThisFrame)
                 GameProgress.DeleteSavedGame();
+
+            if (keyboard.f1Key.wasPressedThisFrame)
+                DebugOverlay.Toggle();
 
             if (!keyboard.lKey.wasPressedThisFrame) return;
             switch (machine.State)

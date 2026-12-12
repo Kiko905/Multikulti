@@ -95,6 +95,7 @@ namespace Multikulti.UI
             var rows = offers.Count + running;
             var area = new Rect(screenWidth - Width - 12f, 200f, Width, 34f + rows * RowHeight);
             GUI.Box(area, GUIContent.none);
+            ImguiHitAreas.Register(area, scale);
             GUILayout.BeginArea(new Rect(area.x + 10f, area.y + 6f, area.width - 20f, area.height - 12f));
             GUILayout.Label($"<b>Energy boost</b>  ({m_Service.Energy} Energy)", RichLabel(13));
 

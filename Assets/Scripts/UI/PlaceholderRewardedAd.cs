@@ -80,6 +80,7 @@ namespace Multikulti.UI
             var screenWidth = Screen.width / scale;
             var area = new Rect((screenWidth - Width) / 2f, ReferenceHeight - 150f, Width, 112f);
             GUI.Box(area, GUIContent.none);
+            ImguiHitAreas.Register(area, scale);
             GUILayout.BeginArea(new Rect(area.x + 12f, area.y + 8f, area.width - 24f, area.height - 16f));
             GUILayout.Label("<b>Rewarded video</b>  (placeholder)", RichLabel(15));
             GUILayout.Label($"Your resort keeps running. Reward in {Mathf.CeilToInt(m_Remaining)} s.", RichLabel(12));
