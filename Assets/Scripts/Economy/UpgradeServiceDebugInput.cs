@@ -35,7 +35,7 @@ namespace Multikulti.Economy
 
             if (!keyboard.uKey.wasPressedThisFrame) return;
 
-            foreach (var building in FindObjectsByType<Building>(FindObjectsSortMode.None))
+            foreach (var building in FindObjectsByType<Building>())
             {
                 var price = m_Service.PriceOf(building);
                 var block = m_Service.UpgradeBlockOf(building);

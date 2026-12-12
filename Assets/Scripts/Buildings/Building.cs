@@ -86,7 +86,7 @@ namespace Multikulti.Buildings
 
         void OnGUI()
         {
-            if (Queue == null || Camera.main == null) return;
+            if (!DebugOverlay.Visible || Queue == null || Camera.main == null) return;
 
             m_Label.Clear();
             m_Label.Append(HasWorker ? "[Worker] " : "[ — ] ");

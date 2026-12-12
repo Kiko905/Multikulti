@@ -98,7 +98,7 @@ namespace Multikulti.Waves
 
         void OnGUI()
         {
-            if (waveLoop == null) return;
+            if (!DebugOverlay.Visible || waveLoop == null) return;
 
             m_Label.Clear();
             foreach (var tracker in m_Trackers)

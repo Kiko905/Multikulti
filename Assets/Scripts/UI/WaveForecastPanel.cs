@@ -93,13 +93,22 @@ namespace Multikulti.UI
             m_Text.text = Format(forecast);
         }
 
-        /// <summary>"Next wave: Rooms 16 · Drinks 18 · Food 14" in the current language.</summary>
+        /// <summary>Needs on one line of the forecast; more go to the next line (SCRUM-128).</summary>
+        const int NeedsPerLine = 3;
+
+        /// <summary>
+        /// "Next wave: Rooms 16 · Drinks 18 · Food 14" in the current language. From the fourth need on the text
+        /// wraps, so with 4–5 needs the pill grows upwards instead of to the left over the Restaurant queue (SCRUM-128).
+        /// </summary>
         string Format(WaveForecast forecast)
         {
             var needs = new StringBuilder();
+            var count = 0;
             foreach (var need in forecast.Needs)
             {
-                if (needs.Length > 0) needs.Append(Separator);
+                if (count > 0)
+                    needs.Append(count % NeedsPerLine == 0 ? "\n" : Separator);
+                count++;
                 needs.Append(Localized(NeedKey(need.Need), need.Need.ToString())).Append(' ').Append(need.Units);
             }
 

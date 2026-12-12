@@ -1,7 +1,6 @@
 using Multikulti.Buildings;
 using Multikulti.Waves;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace Multikulti.Workers
@@ -19,8 +18,9 @@ namespace Multikulti.Workers
         {
             var pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
-            // A tap on UI (e.g. the S9 Area Unlock modal, SCRUM-112) is not meant for the building under it.
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            // A tap on UI (e.g. the S9 Area Unlock modal, SCRUM-112, or an IMGUI prompt, SCRUM-123)
+            // is not meant for the building under it.
+            if (ImguiHitAreas.IsPointerOverUi(pointer.position.ReadValue())) return;
 
             var camera = Camera.main;
             if (camera == null) return;

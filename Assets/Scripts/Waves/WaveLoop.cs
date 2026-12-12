@@ -787,7 +787,7 @@ namespace Multikulti.Waves
 #if UNITY_EDITOR
         void OnGUI()
         {
-            if (Machine == null) return;
+            if (!DebugOverlay.Visible || Machine == null) return;
             var label = Machine.HasNextWave || Machine.State != WaveState.AwaitingWave
                 ? $"Wave {Machine.Wave}/{Machine.WaveCount}: {Machine.State.ToJiraName()} ({m_StateTime:0.0} s)"
                 : $"All {Machine.WaveCount} waves finished";

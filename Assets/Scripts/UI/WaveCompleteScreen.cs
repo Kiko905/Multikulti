@@ -538,8 +538,10 @@ namespace Multikulti.UI
 
         static string Amount(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
+        // SCRUM-125: rounded down, so 99.6 % shows 99 % and "100%" appears only with the Perfect rating
+        // (HodnotenieVlny compares with the same 0.0001 tolerance).
         static string Percent(float value) =>
-            Mathf.RoundToInt(Mathf.Clamp01(value) * 100f).ToString(CultureInfo.InvariantCulture) + "%";
+            Mathf.FloorToInt(Mathf.Clamp01(value) * 100f + 0.0001f).ToString(CultureInfo.InvariantCulture) + "%";
 
         static string Fallback(string text, string fallback) => string.IsNullOrEmpty(text) ? fallback : text;
 

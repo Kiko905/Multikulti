@@ -45,7 +45,8 @@ namespace Multikulti.UI
         const float PopDuration = 0.15f;
         const int TitleSize = 30;
         const int SubtitleSize = 24;
-        const float BottomOffset = 150f;
+        const float BottomOffset = 48f;
+        const float LeftOffset = 48f;
 
         static readonly Color k_BackgroundColor = new Color(0.05f, 0.06f, 0.08f, 0.85f);
         static readonly Color k_BottleneckColor = new Color(1f, 0.62f, 0.2f);
@@ -354,16 +355,17 @@ namespace Multikulti.UI
             m_SafeArea.offsetMin = Vector2.zero;
             m_SafeArea.offsetMax = Vector2.zero;
 
-            // Bottom centre, pivot at the bottom: the newest toast is the lowest, older ones move up.
+            // Bottom left over the sea, pivot at the bottom: the newest toast is the lowest, older ones move up.
+            // Not bottom centre: there the toasts covered the queue of the Bungalows (SCRUM-128).
             m_Stack = CreateRect("Toasts", m_SafeArea);
-            m_Stack.anchorMin = new Vector2(0.5f, 0f);
-            m_Stack.anchorMax = new Vector2(0.5f, 0f);
-            m_Stack.pivot = new Vector2(0.5f, 0f);
-            m_Stack.anchoredPosition = new Vector2(0f, BottomOffset);
+            m_Stack.anchorMin = Vector2.zero;
+            m_Stack.anchorMax = Vector2.zero;
+            m_Stack.pivot = Vector2.zero;
+            m_Stack.anchoredPosition = new Vector2(LeftOffset, BottomOffset);
 
             var layout = m_Stack.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 12f;
-            layout.childAlignment = TextAnchor.LowerCenter;
+            layout.childAlignment = TextAnchor.LowerLeft;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = false;

@@ -119,6 +119,18 @@ namespace Multikulti.UI
                 row.Shown = null;
         }
 
+        /// <summary>
+        /// Screen pixels the panel covers while it is shown (origin bottom left), so other prompts can stay
+        /// below it (SCRUM-127). False while the panel is hidden.
+        /// </summary>
+        public bool TryGetScreenRect(out Rect rect)
+        {
+            rect = default;
+            if (m_Panel == null || !m_Panel.activeInHierarchy) return false;
+            rect = ScreenRect(m_PanelRect);
+            return true;
+        }
+
         /// <summary>State shown on the row of a need (for tests): Ok when the row is hidden or has no warning.</summary>
         public NeedState ShownState(Need need)
         {
