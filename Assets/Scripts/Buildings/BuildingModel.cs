@@ -131,7 +131,7 @@ namespace Multikulti.Buildings
         static void Install()
         {
             // After the scene's Awake and before any Start, so WorkerMoveFeedback sees the model.
-            foreach (var building in FindObjectsByType<Building>(FindObjectsSortMode.None))
+            foreach (var building in FindObjectsByType<Building>())
             {
                 if (building.GetComponent<BuildingModel>() == null)
                     building.gameObject.AddComponent<BuildingModel>();

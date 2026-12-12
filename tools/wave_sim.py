@@ -236,6 +236,10 @@ def check_static_rules(cfg):
 
 
 def main():
+    # SCRUM-129: the Windows console (cp1252) cannot print ★ and the Slovak texts; write UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     cfg_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CONFIG
     try:
         cfg = load_config(cfg_path)

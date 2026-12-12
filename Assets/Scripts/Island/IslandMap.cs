@@ -133,7 +133,7 @@ namespace Multikulti.Island
         public void Refresh()
         {
             m_Buildings.Clear();
-            foreach (var building in FindObjectsByType<Building>(FindObjectsSortMode.None))
+            foreach (var building in FindObjectsByType<Building>())
                 if (building.isActiveAndEnabled)
                     m_Buildings.Add(building);
 

@@ -254,7 +254,9 @@ namespace Multikulti.UI
 
         void Offer()
         {
-            var building = Suggested();
+            // SCRUM-129: after the last wave there is no next wave to prepare for, so nothing is suggested.
+            var lastWave = waveLoop.Machine != null && waveLoop.Machine.Wave >= waveLoop.Machine.WaveCount;
+            var building = lastWave ? null : Suggested();
             if (building == null)
             {
                 Hide();

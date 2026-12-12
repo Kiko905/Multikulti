@@ -117,11 +117,13 @@ namespace Multikulti.UI
 
             var screenWidth = Screen.width / scale;
             var area = new Rect((screenWidth - Width) / 2f, 70f, Width, 118f);
+            // SCRUM-126: opaque background, so building labels and HUD markers do not show through the text.
+            GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, new Color(0.1f, 0.12f, 0.16f, 1f), 0f, 6f);
             GUI.Box(area, GUIContent.none);
             ImguiHitAreas.Register(area, scale);
             GUILayout.BeginArea(new Rect(area.x + 12f, area.y + 8f, area.width - 24f, area.height - 16f));
             GUILayout.Label($"<b>Sudden rush at {m_Target.name}!</b>", RichLabel(16));
-            GUILayout.Label($"Extra guests want {m_Target.Need}. The wave keeps going.", RichLabel(12));
+            GUILayout.Label($"Extra guests want {m_Target.Need}. The wave keeps going.", RichLabel(13));
             GUILayout.Space(6f);
             GUILayout.BeginHorizontal();
             if (CallToAction.Button(MainAction, CtaRole.Primary, GUILayout.Height(32f), GUILayout.Width(140f)))

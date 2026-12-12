@@ -33,6 +33,7 @@ namespace Multikulti.UI
         SpeedUpService m_Service;
         RewardedVideoService m_Video;
         SuddenRushPrompt m_Rush;
+        WaveNeedsPanel m_NeedsPanel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -49,6 +50,7 @@ namespace Multikulti.UI
             m_Service = GetComponent<SpeedUpService>();
             m_Video = GetComponent<RewardedVideoService>();
             m_Rush = GetComponent<SuddenRushPrompt>();
+            m_NeedsPanel = FindAnyObjectByType<WaveNeedsPanel>();
         }
 
         /// <summary>True when the panel may show: the wave runs and no rewarded video covers the screen.</summary>
@@ -93,7 +95,7 @@ namespace Multikulti.UI
 
             var screenWidth = Screen.width / scale;
             var rows = offers.Count + running;
-            var area = new Rect(screenWidth - Width - 12f, 200f, Width, 34f + rows * RowHeight);
+            var area = new Rect(screenWidth - Width - 12f, Top(scale), Width, 34f + rows * RowHeight);
             GUI.Box(area, GUIContent.none);
             ImguiHitAreas.Register(area, scale);
             GUILayout.BeginArea(new Rect(area.x + 10f, area.y + 6f, area.width - 20f, area.height - 12f));
@@ -111,6 +113,18 @@ namespace Multikulti.UI
 
             GUILayout.EndArea();
             GUI.matrix = Matrix4x4.identity;
+        }
+
+        /// <summary>
+        /// Top of the panel in the scaled GUI space: below the Wave Needs Panel, which grows downwards with every
+        /// need (SCRUM-127), so the boost never covers a need row; 200 without the panel.
+        /// </summary>
+        float Top(float scale)
+        {
+            const float Default = 200f;
+            if (m_NeedsPanel == null || !m_NeedsPanel.TryGetScreenRect(out var panel)) return Default;
+            var panelBottom = (Screen.height - panel.yMin) / scale;
+            return Mathf.Max(Default, panelBottom + 8f);
         }
 
         void DrawOffer(Building building)
