@@ -411,6 +411,8 @@ namespace Multikulti.UI
             m_UnlockImage = m_UnlockButton.GetComponent<Image>();
             m_UnlockButton.GetComponent<LayoutElement>().flexibleWidth = 1.6f;
             m_UnlockText.color = k_PanelColor;
+            CallToAction.Mark(later, CtaRole.Secondary, "Later");
+            CallToAction.Mark(m_UnlockButton, CtaRole.Primary, "Unlock");
 
             m_Root.SetActive(false);
         }

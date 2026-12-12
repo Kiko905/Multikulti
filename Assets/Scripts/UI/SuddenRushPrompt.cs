@@ -16,10 +16,16 @@ namespace Multikulti.UI
     /// is disabled when the boost is blocked, e.g. without enough Energy or when the building already used it.
     /// Without enough Energy it becomes Watch ad, a voluntary rewarded video for Energy (SCRUM-58).
     ///
+    /// One main CTA (SCRUM-76): Move Worker here is the filled main button, because moving a Worker is the core action
+    /// and costs nothing. Use Energy / Watch ad is a plain Secondary button, Ignore only text. While a rewarded video
+    /// plays, its card is the screen and the prompt waits behind it.
+    ///
     /// Added to the WaveLoop object at runtime, so the scene does not change. Graybox IMGUI until the S2 art.
     /// </summary>
-    public sealed class SuddenRushPrompt : MonoBehaviour
+    public sealed class SuddenRushPrompt : MonoBehaviour, ICallToActionScreen
     {
+        public const string MainAction = "Move Worker here";
+
         const float ReferenceHeight = 720f;
         const float Width = 340f;
 
@@ -47,7 +53,27 @@ namespace Multikulti.UI
                 m_Loop.SuddenRushStarted -= OnRushStarted;
         }
 
+        void OnEnable() => CallToAction.Register(this);
+
+        void OnDisable() => CallToAction.Unregister(this);
+
         void OnRushStarted(Building building) => m_Target = building;
+
+        /// <summary>Building of the rush while the prompt is open, otherwise null.</summary>
+        public Building Target => m_Target;
+
+        /// <summary>True while the player sees the prompt: open, wave running and no rewarded video over it.</summary>
+        public bool IsShowing
+        {
+            get
+            {
+                if (m_Target == null || m_Loop == null || m_Loop.State != WaveState.WaveActive) return false;
+                var video = GetComponent<RewardedVideoService>();
+                return video == null || !video.IsPlaying;
+            }
+        }
+
+        public string PrimaryAction => IsShowing ? MainAction : null;
 
         void Update()
         {
@@ -67,7 +93,7 @@ namespace Multikulti.UI
 
         void OnGUI()
         {
-            if (m_Target == null || m_Loop.State != WaveState.WaveActive) return;
+            if (!IsShowing) return;
 
             var scale = Screen.height / ReferenceHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
@@ -80,29 +106,26 @@ namespace Multikulti.UI
             GUILayout.Label($"Extra guests want {m_Target.Need}. The wave keeps going.", RichLabel(12));
             GUILayout.Space(6f);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Move Worker here", GUILayout.Height(32f)))
+            if (CallToAction.Button(MainAction, CtaRole.Primary, GUILayout.Height(32f), GUILayout.Width(140f)))
                 MoveWorkerHere();
             var speedUp = GetComponent<SpeedUpService>();
             var video = GetComponent<RewardedVideoService>();
             if (speedUp != null && video != null && speedUp.BlockOf(m_Target) == SpeedUpBlock.NotEnoughEnergy &&
-                (video.CanWatch(m_Target) || video.IsPlaying))
+                video.CanWatch(m_Target))
             {
                 // SCRUM-58: without Energy a voluntary rewarded video instead; the prompt stays for the boost after it.
-                GUI.enabled = !video.IsPlaying;
-                if (GUILayout.Button(video.IsPlaying ? "Video playing" : $"Watch ad (+{video.EnergyReward} Energy)",
-                        GUILayout.Height(32f)))
+                if (CallToAction.Button($"Watch ad (+{video.EnergyReward} Energy)", CtaRole.Secondary, GUILayout.Height(32f)))
                     video.TryWatch(m_Target);
-                GUI.enabled = true;
             }
             else if (speedUp != null)
             {
                 GUI.enabled = speedUp.CanSpeedUp(m_Target);
-                if (GUILayout.Button($"Use Energy ({speedUp.Rules.EnergyCost})", GUILayout.Height(32f)) &&
+                if (CallToAction.Button($"Use Energy ({speedUp.Rules.EnergyCost})", CtaRole.Secondary, GUILayout.Height(32f)) &&
                     speedUp.TrySpeedUp(m_Target))
                     Close("Use Energy");
                 GUI.enabled = true;
             }
-            if (GUILayout.Button("Ignore", GUILayout.Height(32f), GUILayout.Width(90f)))
+            if (CallToAction.Button("Ignore", CtaRole.Tertiary, GUILayout.Height(32f), GUILayout.Width(60f)))
                 Close("Ignore");
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
