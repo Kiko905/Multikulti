@@ -9,9 +9,9 @@ namespace Multikulti.UI
     /// Graybox stand-in for a rewarded video (SCRUM-58) until a real ads SDK: a card "Rewarded video" counts down
     /// a few seconds and then reports the video as watched; Close ends it without a reward.
     ///
-    /// The card is small and the game keeps running behind it (the service is never blocked, HR1). Unscaled time,
-    /// so the length does not depend on the game speed. Registers itself as RewardedVideoService.Provider when no
-    /// other provider did. Added to the WaveLoop object at runtime, so the scene does not change.
+    /// The card is small and the game keeps running behind it (the service is never blocked, HR1). ActiveClock time
+    /// (SCRUM-87), so the length does not depend on the game speed and the video does not finish while the app is
+    /// in the background. Registers itself as RewardedVideoService.Provider when no other provider did. Added to the WaveLoop object at runtime, so the scene does not change.
     /// </summary>
     public sealed class PlaceholderRewardedAd : MonoBehaviour, IRewardedAdProvider
     {
@@ -59,7 +59,7 @@ namespace Multikulti.UI
         void Update()
         {
             if (!IsShowing) return;
-            m_Remaining -= Time.unscaledDeltaTime;
+            m_Remaining -= ActiveClock.DeltaTime;
             if (m_Remaining <= 0f)
                 Finish(true);
         }
