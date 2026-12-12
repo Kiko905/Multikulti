@@ -34,6 +34,8 @@ namespace Multikulti.Waves
         public int[] worker_layout = Array.Empty<int>();
         public BuildingSaveState[] buildings = Array.Empty<BuildingSaveState>();
         public UnitWaitSaveState[] waits = Array.Empty<UnitWaitSaveState>();
+        /// <summary>Energy boosts of the wave (SCRUM-85): uses and the remaining time of a running boost.</summary>
+        public BoostSaveState[] boosts = Array.Empty<BoostSaveState>();
 
         public static string FilePath => Path.Combine(Application.persistentDataPath, FileName);
 
@@ -81,6 +83,15 @@ namespace Multikulti.Waves
         public float arrived_at;
         public float seated_at;
         public float progress;
+    }
+
+    /// <summary>Energy boost Speed Up of one building in a saved wave (SCRUM-57, SCRUM-85).</summary>
+    [Serializable]
+    public sealed class BoostSaveState
+    {
+        public int building;
+        public int uses;
+        public float remaining_s;
     }
 
     [Serializable]
