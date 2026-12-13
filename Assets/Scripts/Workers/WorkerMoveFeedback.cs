@@ -128,7 +128,7 @@ namespace Multikulti.Workers
         // and the bars lose their contrast. A matte copy keeps the colours as set.
         Material CreateMatteMaterial()
         {
-            var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var probe = GrayboxPrimitive.Create(PrimitiveType.Cube);
             probe.SetActive(false);
             var material = new Material(probe.GetComponent<Renderer>().sharedMaterial) { name = "Service Meter (graybox)" };
             Destroy(probe);
@@ -380,7 +380,7 @@ namespace Multikulti.Workers
 
         Transform CreateToken(int worker)
         {
-            var token = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            var token = GrayboxPrimitive.Create(PrimitiveType.Capsule);
             token.name = $"Worker {worker}";
             token.transform.SetParent(m_Root, false);
             token.transform.localScale = new Vector3(TokenRadius * 2f, TokenHalfHeight, TokenRadius * 2f);
