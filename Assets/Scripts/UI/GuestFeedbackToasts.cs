@@ -18,7 +18,8 @@ namespace Multikulti.UI
     ///
     /// A need has at most one toast; a new state replaces it. The same toast of a need comes again only after
     /// a cooldown, so a queue that keeps crossing the threshold does not spam the screen. Toasts disappear when
-    /// the wave ends. Texts come from the Localization table UI (toast.*, building.*).
+    /// the wave ends. Lifetime and cooldown run on ActiveClock (SCRUM-87), so a toast does not expire while the app
+    /// is in the background. Texts come from the Localization table UI (toast.*, building.*).
     ///
     /// Graybox: the component builds its own uGUI canvas and installs itself at runtime on the NeedStateBoard,
     /// so the scene does not change. Nothing in it is a raycast target, so it never blocks a tap.
@@ -156,7 +157,7 @@ namespace Multikulti.UI
                 return;
             }
 
-            var now = Time.unscaledTime;
+            var now = ActiveClock.Now;
             for (var i = m_Toasts.Count - 1; i >= 0; i--)
             {
                 var toast = m_Toasts[i];
@@ -186,7 +187,7 @@ namespace Multikulti.UI
             if (!waveLoop.State.IsInWave()) return;
 
             var index = m_Toasts.FindIndex(toast => toast.Need == need);
-            var now = Time.unscaledTime;
+            var now = ActiveClock.Now;
             if (m_LastShown.TryGetValue((need, next), out var lastShown) && now - lastShown < Cooldown)
             {
                 // Too soon for the same toast again; an older toast of the other state would now be wrong.

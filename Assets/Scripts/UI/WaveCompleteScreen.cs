@@ -306,7 +306,7 @@ namespace Multikulti.UI
                 Fill(m_Shown);
             if (m_DepartureTime < DepartureDuration)
             {
-                m_DepartureTime += Time.unscaledDeltaTime;
+                m_DepartureTime += ActiveClock.DeltaTime;
                 AnimateGuests();
             }
         }
