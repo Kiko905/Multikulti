@@ -1,3 +1,4 @@
+using Multikulti.Buildings;
 using UnityEngine;
 
 namespace Multikulti.Waves
@@ -60,13 +61,13 @@ namespace Multikulti.Waves
             var root = new GameObject("Ship (graybox)").transform;
             root.SetParent(transform, false);
 
-            var hull = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var hull = GrayboxPrimitive.Create(PrimitiveType.Cube);
             hull.name = "Hull";
             hull.transform.SetParent(root, false);
             hull.transform.localScale = new Vector3(1.2f, 0.5f, 3f);
             hull.transform.localPosition = new Vector3(0f, 0.25f, 0f);
 
-            var cabin = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var cabin = GrayboxPrimitive.Create(PrimitiveType.Cube);
             cabin.name = "Cabin";
             cabin.transform.SetParent(root, false);
             cabin.transform.localScale = new Vector3(0.9f, 0.6f, 1.2f);

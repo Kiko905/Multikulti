@@ -482,7 +482,7 @@ namespace Multikulti.Buildings
         // Primitive meshes and the default material come from a primitive that is thrown away (no collider left).
         static Mesh Builtin(PrimitiveType type)
         {
-            var probe = GameObject.CreatePrimitive(type);
+            var probe = GrayboxPrimitive.Create(type);
             probe.SetActive(false);
             var mesh = probe.GetComponent<MeshFilter>().sharedMesh;
             if (s_Template == null)

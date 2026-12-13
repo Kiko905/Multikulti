@@ -173,7 +173,7 @@ namespace Multikulti.Workers
 
         Transform CreatePart(string name, Color color)
         {
-            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var part = GrayboxPrimitive.Create(PrimitiveType.Cube);
             part.name = name;
             part.transform.SetParent(Root, false);
             // Taps are meant for the buildings (WorkerTapInput raycasts).
