@@ -314,7 +314,7 @@ namespace Multikulti.Island
 
         Transform CreatePart(PrimitiveType type, string name, Transform parent, Color color)
         {
-            var part = GameObject.CreatePrimitive(type);
+            var part = GrayboxPrimitive.Create(type);
             part.name = name;
             part.transform.SetParent(parent, false);
             // Taps are meant for the buildings (WorkerTapInput raycasts).
