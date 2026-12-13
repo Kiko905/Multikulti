@@ -28,10 +28,17 @@ namespace Multikulti.UI
         public const string MainAction = "Move Worker here";
 
         const float ReferenceHeight = 720f;
-        const float Width = 340f;
+        // Wide enough for Move Worker here + Watch ad (+3 Energy) + Ignore in one row.
+        const float Width = 400f;
+        const float Height = 118f;
+        const float DefaultTop = 70f;
+        const float Margin = 12f;
+        // Resort Value and the wave status pill on the left end at about x 205 in the 720-high reference (HomeHud).
+        const float LeftHudRight = 220f;
 
         WaveLoop m_Loop;
         Building m_Target;
+        WaveNeedsPanel m_NeedsPanel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -115,8 +122,7 @@ namespace Multikulti.UI
             var scale = Screen.height / ReferenceHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
-            var screenWidth = Screen.width / scale;
-            var area = new Rect((screenWidth - Width) / 2f, 70f, Width, 118f);
+            var area = Area(scale);
             // SCRUM-126: opaque background, so building labels and HUD markers do not show through the text.
             GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, new Color(0.1f, 0.12f, 0.16f, 1f), 0f, 6f);
             GUI.Box(area, GUIContent.none);
@@ -154,6 +160,32 @@ namespace Multikulti.UI
             GUILayout.EndArea();
 
             GUI.matrix = Matrix4x4.identity;
+        }
+
+        /// <summary>
+        /// Prompt area in the scaled GUI space: centred at the top, but never over the Wave Needs Panel on the right
+        /// (it would cover the need rows). It moves left of the panel when it still clears the HUD on the left, and
+        /// below the panel when the screen is too narrow for that.
+        /// </summary>
+        Rect Area(float scale)
+        {
+            var screenWidth = Screen.width / scale;
+            var area = new Rect((screenWidth - Width) / 2f, DefaultTop, Width, Height);
+
+            if (m_NeedsPanel == null) m_NeedsPanel = FindAnyObjectByType<WaveNeedsPanel>();
+            if (m_NeedsPanel == null || !m_NeedsPanel.TryGetScreenRect(out var screenPanel)) return area;
+
+            // Screen rect has y up from the bottom, GUI y down from the top.
+            var panel = new Rect(screenPanel.xMin / scale, (Screen.height - screenPanel.yMax) / scale,
+                screenPanel.width / scale, screenPanel.height / scale);
+            if (!area.Overlaps(panel)) return area;
+
+            var leftOfPanel = panel.xMin - Margin - Width;
+            if (leftOfPanel >= LeftHudRight)
+                area.x = leftOfPanel;
+            else
+                area.y = panel.yMax + Margin;
+            return area;
         }
 
         void MoveWorkerHere()
