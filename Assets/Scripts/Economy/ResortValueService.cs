@@ -116,6 +116,19 @@ namespace Multikulti.Economy
                 unlocks.Bought -= OnAreaBought;
         }
 
+        /// <summary>
+        /// Puts back the saved Resort Value (SCRUM-85), after the saved buildings and levels are back: the part not
+        /// covered by the buildings counts as earned by waves, so the next raises continue from the saved value.
+        /// </summary>
+        public void Restore(int savedValue)
+        {
+            if (balances == null) return;
+            m_WavesValue = Mathf.Max(m_WavesValue, savedValue - m_StartValue - BuildingsValue);
+            if (savedValue > balances.ResortValue)
+                balances.ResortValue = savedValue;
+            Raise("restored progress");
+        }
+
         void OnWaveRated(HodnotenieVlny result)
         {
             m_WavesValue += ResortValueRules.RatingValue(result.Rating, WaveConfig.Current);

@@ -136,6 +136,21 @@ namespace Multikulti.Unlocks
             return true;
         }
 
+        /// <summary>
+        /// Puts back an area bought before the app was closed (SCRUM-85): it is bought and its building stands,
+        /// without paying again.
+        /// </summary>
+        public void RestoreBought(Need need)
+        {
+            if (!Unlocks.TryGet(need, out var unlock) || Unlocks.IsBought(need)) return;
+            Unlocks.SetBought(need, true);
+            Build(unlock);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Tells the map and screens to read the unlocks again, e.g. after the saved wave was restored (SCRUM-85).</summary>
+        public void RefreshState() => Changed?.Invoke();
+
         void Build(AreaUnlock unlock)
         {
             if (HasBuilding(unlock.Need)) return;

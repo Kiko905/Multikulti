@@ -9,9 +9,9 @@ namespace Multikulti.UI
     /// Graybox stand-in for a rewarded video (SCRUM-58) until a real ads SDK: a card "Rewarded video" counts down
     /// a few seconds and then reports the video as watched; Close ends it without a reward.
     ///
-    /// The card is small and the game keeps running behind it (the service is never blocked, HR1). Unscaled time,
-    /// so the length does not depend on the game speed. Registers itself as RewardedVideoService.Provider when no
-    /// other provider did. Added to the WaveLoop object at runtime, so the scene does not change.
+    /// The card is small and the game keeps running behind it (the service is never blocked, HR1). ActiveClock time
+    /// (SCRUM-87), so the length does not depend on the game speed and the video does not finish while the app is
+    /// in the background. Registers itself as RewardedVideoService.Provider when no other provider did. Added to the WaveLoop object at runtime, so the scene does not change.
     /// </summary>
     public sealed class PlaceholderRewardedAd : MonoBehaviour, IRewardedAdProvider
     {
@@ -59,7 +59,7 @@ namespace Multikulti.UI
         void Update()
         {
             if (!IsShowing) return;
-            m_Remaining -= Time.unscaledDeltaTime;
+            m_Remaining -= ActiveClock.DeltaTime;
             if (m_Remaining <= 0f)
                 Finish(true);
         }
@@ -80,10 +80,12 @@ namespace Multikulti.UI
             var screenWidth = Screen.width / scale;
             var area = new Rect((screenWidth - Width) / 2f, ReferenceHeight - 150f, Width, 112f);
             GUI.Box(area, GUIContent.none);
+            ImguiHitAreas.Register(area, scale);
             GUILayout.BeginArea(new Rect(area.x + 12f, area.y + 8f, area.width - 24f, area.height - 16f));
             GUILayout.Label("<b>Rewarded video</b>  (placeholder)", RichLabel(15));
             GUILayout.Label($"Your resort keeps running. Reward in {Mathf.CeilToInt(m_Remaining)} s.", RichLabel(12));
-            if (GUILayout.Button("Close (no reward)", GUILayout.Height(28f)))
+            // SCRUM-76: the video itself is the screen; Close is only a way out, never a main action.
+            if (CallToAction.Button("Close (no reward)", CtaRole.Secondary, GUILayout.Height(28f)))
                 Skip();
             GUILayout.EndArea();
             GUI.matrix = Matrix4x4.identity;

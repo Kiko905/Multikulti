@@ -16,6 +16,9 @@ namespace Multikulti.UI
     /// so the scene only needs this component. It sits in the bottom right corner of the safe area, where the
     /// thumb reaches it in landscape (UI handoff §2). The text comes from the Localization table UI (wave.start).
     /// If the scene has no EventSystem, the button creates one with the Input System UI module.
+    ///
+    /// Start Wave is the main CTA of the home screen (SCRUM-76). While another screen with its own main CTA is open
+    /// over the home screen (S9 Area Unlock), the button hides, so the player never sees two main actions at once.
     /// </summary>
     public sealed class StartWaveButton : MonoBehaviour
     {
@@ -35,6 +38,8 @@ namespace Multikulti.UI
         LocalizedString.ChangeHandler m_LabelChanged;
 
         GameObject m_Button;
+        AreaUnlockScreen m_UnlockScreen;
+        bool m_UnlockScreenSearched;
         Text m_Text;
         RectTransform m_SafeArea;
         Rect m_AppliedSafeArea;
@@ -73,9 +78,21 @@ namespace Multikulti.UI
         {
             ApplySafeArea();
 
-            var visible = waveLoop.Machine.CanStartWave;
+            var visible = waveLoop.Machine.CanStartWave && !IsCoveredByScreen();
             if (m_Button.activeSelf != visible)
                 m_Button.SetActive(visible);
+        }
+
+        /// <summary>True while S9 Area Unlock is open over the home screen with its own main CTA Unlock (SCRUM-76).</summary>
+        bool IsCoveredByScreen()
+        {
+            // AreaUnlockScreen is added at runtime after the scene loads, so it is looked up on the first frame.
+            if (!m_UnlockScreenSearched)
+            {
+                m_UnlockScreen = FindAnyObjectByType<AreaUnlockScreen>();
+                m_UnlockScreenSearched = true;
+            }
+            return m_UnlockScreen != null && m_UnlockScreen.IsVisible;
         }
 
         /// <summary>Starts the wave; ignored if Start Wave is not available any more (e.g. a double tap).</summary>
@@ -143,6 +160,7 @@ namespace Multikulti.UI
             var button = buttonRect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(OnStartWave);
+            CallToAction.Mark(button, CtaRole.Primary, "Start Wave");
 
             var textRect = CreateRect("Label", buttonRect);
             textRect.anchorMin = Vector2.zero;

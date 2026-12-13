@@ -18,7 +18,8 @@ namespace Multikulti.UI
     ///
     /// A need has at most one toast; a new state replaces it. The same toast of a need comes again only after
     /// a cooldown, so a queue that keeps crossing the threshold does not spam the screen. Toasts disappear when
-    /// the wave ends. Texts come from the Localization table UI (toast.*, building.*).
+    /// the wave ends. Lifetime and cooldown run on ActiveClock (SCRUM-87), so a toast does not expire while the app
+    /// is in the background. Texts come from the Localization table UI (toast.*, building.*).
     ///
     /// Graybox: the component builds its own uGUI canvas and installs itself at runtime on the NeedStateBoard,
     /// so the scene does not change. Nothing in it is a raycast target, so it never blocks a tap.
@@ -45,7 +46,8 @@ namespace Multikulti.UI
         const float PopDuration = 0.15f;
         const int TitleSize = 30;
         const int SubtitleSize = 24;
-        const float BottomOffset = 150f;
+        const float BottomOffset = 48f;
+        const float LeftOffset = 48f;
 
         static readonly Color k_BackgroundColor = new Color(0.05f, 0.06f, 0.08f, 0.85f);
         static readonly Color k_BottleneckColor = new Color(1f, 0.62f, 0.2f);
@@ -155,7 +157,7 @@ namespace Multikulti.UI
                 return;
             }
 
-            var now = Time.unscaledTime;
+            var now = ActiveClock.Now;
             for (var i = m_Toasts.Count - 1; i >= 0; i--)
             {
                 var toast = m_Toasts[i];
@@ -185,7 +187,7 @@ namespace Multikulti.UI
             if (!waveLoop.State.IsInWave()) return;
 
             var index = m_Toasts.FindIndex(toast => toast.Need == need);
-            var now = Time.unscaledTime;
+            var now = ActiveClock.Now;
             if (m_LastShown.TryGetValue((need, next), out var lastShown) && now - lastShown < Cooldown)
             {
                 // Too soon for the same toast again; an older toast of the other state would now be wrong.
@@ -354,16 +356,17 @@ namespace Multikulti.UI
             m_SafeArea.offsetMin = Vector2.zero;
             m_SafeArea.offsetMax = Vector2.zero;
 
-            // Bottom centre, pivot at the bottom: the newest toast is the lowest, older ones move up.
+            // Bottom left over the sea, pivot at the bottom: the newest toast is the lowest, older ones move up.
+            // Not bottom centre: there the toasts covered the queue of the Bungalows (SCRUM-128).
             m_Stack = CreateRect("Toasts", m_SafeArea);
-            m_Stack.anchorMin = new Vector2(0.5f, 0f);
-            m_Stack.anchorMax = new Vector2(0.5f, 0f);
-            m_Stack.pivot = new Vector2(0.5f, 0f);
-            m_Stack.anchoredPosition = new Vector2(0f, BottomOffset);
+            m_Stack.anchorMin = Vector2.zero;
+            m_Stack.anchorMax = Vector2.zero;
+            m_Stack.pivot = Vector2.zero;
+            m_Stack.anchoredPosition = new Vector2(LeftOffset, BottomOffset);
 
             var layout = m_Stack.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 12f;
-            layout.childAlignment = TextAnchor.LowerCenter;
+            layout.childAlignment = TextAnchor.LowerLeft;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = false;

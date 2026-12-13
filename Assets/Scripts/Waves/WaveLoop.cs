@@ -52,6 +52,11 @@ namespace Multikulti.Waves
     /// the Coins and Energy of the wave into Hodnotenie; when the player takes the reward (Claim, WaveComplete → Upgrade)
     /// ZobratOdmenu credits them to ResortBalances, exactly once per wave.
     ///
+    /// No progress without the player (SCRUM-87): Run in background stays off (Awake), so the app is not updated
+    /// while it is in the background or has lost focus; a running wave goes to WavePaused, the buildings, the demand
+    /// release, the Sudden rush and Speed Up run on WaveTime and stop with it, and a wave starts only on Start Wave.
+    /// UI timers outside WaveTime use ActiveClock, which skips the time away.
+    ///
     /// LOCKED needs (SCRUM-34): a need whose building is not bought yet (Pool → Relax, Bungalows → Ocean View)
     /// gets demand 0 on Start Wave, so it releases no units. Buying is possible only between waves,
     /// so a need stays locked or unlocked for the whole wave.
@@ -147,6 +152,9 @@ namespace Multikulti.Waves
         /// <summary>Raised right after the wave is rated, for "Zobraziť hodnotenie vlny" (Wave Complete screen).</summary>
         public event Action<HodnotenieVlny> WaveRated;
 
+        /// <summary>True after the player took the reward of the current wave (SCRUM-45); the progress save reads it (SCRUM-85).</summary>
+        public bool IsRewardTaken => m_RewardTaken;
+
         /// <summary>Raised when the player took the reward of the wave ("Zobrať odmenu", SCRUM-45).</summary>
         public event Action<HodnotenieVlny> RewardTaken;
 
@@ -173,6 +181,8 @@ namespace Multikulti.Waves
 
         void Awake()
         {
+            // SCRUM-87: nothing may run while the player is away, even if the Player setting is switched on later.
+            Application.runInBackground = false;
             if (unlocks == null)
                 unlocks = FindAnyObjectByType<AreaUnlockService>();
             if (balances == null)
@@ -318,6 +328,17 @@ namespace Multikulti.Waves
             if (Machine == null) return;
             if (paused) Machine.Pause();
             else Machine.Resume();
+        }
+
+        /// <summary>
+        /// SCRUM-85: closing the app is leaving it too ("Hráč odíde z aplikácie"), so a running wave goes to
+        /// Pozastavená and entry / UlozitStavVlny saves it, also on a computer, where the app is closed without
+        /// going to the background first. In the Editor only with "Keep progress in Editor" (GameProgress).
+        /// </summary>
+        void OnApplicationQuit()
+        {
+            if (Machine != null && GameProgress.IsEnabled)
+                Machine.Pause();
         }
 
         void OnStateChanged(WaveState previous, WaveState next)
@@ -644,6 +665,11 @@ namespace Multikulti.Waves
                     need = (int)wait.Need, arrived_at = wait.ArrivedAt, seated_at = wait.SeatedAt
                 });
             state.waits = waits.ToArray();
+
+            // SCRUM-85: a running Energy boost keeps its remaining time.
+            var speedUp = GetComponent<SpeedUpService>();
+            if (speedUp != null && workers != null)
+                state.boosts = speedUp.CaptureBoosts(workers.Buildings);
             return state;
         }
 
@@ -727,6 +753,10 @@ namespace Multikulti.Waves
             m_Waits.Clear();
             foreach (var wait in state.waits)
                 m_Waits.Restore(new UnitWait((Need)wait.need, wait.arrived_at, wait.seated_at));
+
+            var speedUp = GetComponent<SpeedUpService>();
+            if (speedUp != null)
+                speedUp.RestoreBoosts(state.boosts, workers.Buildings);
         }
 
         int IndexOfBuilding(Building building)
@@ -764,7 +794,7 @@ namespace Multikulti.Waves
 #if UNITY_EDITOR
         void OnGUI()
         {
-            if (Machine == null) return;
+            if (!DebugOverlay.Visible || Machine == null) return;
             var label = Machine.HasNextWave || Machine.State != WaveState.AwaitingWave
                 ? $"Wave {Machine.Wave}/{Machine.WaveCount}: {Machine.State.ToJiraName()} ({m_StateTime:0.0} s)"
                 : $"All {Machine.WaveCount} waves finished";

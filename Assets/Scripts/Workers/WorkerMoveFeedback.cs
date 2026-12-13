@@ -261,13 +261,44 @@ namespace Multikulti.Workers
             if (view.Meter != null && TryFront(index, out var front))
             {
                 var meter = view.Meter;
-                var point = front + m_CameraRight * (meterWidth * 0.5f + 0.15f);
+                var point = MeterPoint(index, front);
                 meter.Root.SetPositionAndRotation(point, m_CameraRotation);
                 meter.Root.localScale = Vector3.one * scale;
                 var queue = view.Building.Queue;
                 if (queue != null)
                     meter.Show(queue, SpeedPips(queue, fullSpeed), hasWorker ? fastColor : slowColor);
             }
+        }
+
+        /// <summary>
+        /// The meter stands right of the building front. SCRUM-128: when that spot lies under the name marker of
+        /// another building (e.g. the Pool meter under the Beach Bar name), it moves to the left side, past the
+        /// Worker token, so the queue stays visible.
+        /// </summary>
+        Vector3 MeterPoint(int index, Vector3 front)
+        {
+            var right = front + m_CameraRight * (meterWidth * 0.5f + 0.15f);
+            var camera = Camera.main;
+            if (camera == null || !UnderOtherMarker(index, right, camera)) return right;
+            var left = front - m_CameraRight * (2f * TokenRadius + 0.24f + meterWidth * 0.5f);
+            return UnderOtherMarker(index, left, camera) ? right : left;
+        }
+
+        bool UnderOtherMarker(int index, Vector3 point, Camera camera)
+        {
+            var screen = camera.WorldToScreenPoint(point + Vector3.up * meterBarHeight);
+            if (screen.z <= 0f) return false;
+            var reach = Screen.height * 0.07f;
+            for (var i = 0; i < m_Buildings.Count; i++)
+            {
+                var other = m_Buildings[i].Building;
+                if (i == index || other == null) continue;
+                var marker = camera.WorldToScreenPoint(Island.IslandMap.MarkerPoint(other));
+                if (marker.z <= 0f) continue;
+                if (Mathf.Abs(marker.x - screen.x) < reach * 1.6f && Mathf.Abs(marker.y - screen.y) < reach)
+                    return true;
+            }
+            return false;
         }
 
         void ApplyToken(Token token, float now)

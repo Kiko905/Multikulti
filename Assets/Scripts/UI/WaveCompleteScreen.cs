@@ -306,7 +306,7 @@ namespace Multikulti.UI
                 Fill(m_Shown);
             if (m_DepartureTime < DepartureDuration)
             {
-                m_DepartureTime += Time.unscaledDeltaTime;
+                m_DepartureTime += ActiveClock.DeltaTime;
                 AnimateGuests();
             }
         }
@@ -538,8 +538,10 @@ namespace Multikulti.UI
 
         static string Amount(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
+        // SCRUM-125: rounded down, so 99.6 % shows 99 % and "100%" appears only with the Perfect rating
+        // (HodnotenieVlny compares with the same 0.0001 tolerance).
         static string Percent(float value) =>
-            Mathf.RoundToInt(Mathf.Clamp01(value) * 100f).ToString(CultureInfo.InvariantCulture) + "%";
+            Mathf.FloorToInt(Mathf.Clamp01(value) * 100f + 0.0001f).ToString(CultureInfo.InvariantCulture) + "%";
 
         static string Fallback(string text, string fallback) => string.IsNullOrEmpty(text) ? fallback : text;
 
@@ -693,6 +695,7 @@ namespace Multikulti.UI
             var buttons = Row("Buttons", panel, new RectOffset(48, 48, 28, 0));
             m_ClaimButton = CreateButton("Claim Rewards", buttons.transform, k_ClaimColor, OnClaim, out m_ClaimText);
             m_ClaimText.color = k_PanelColor;
+            CallToAction.Mark(m_ClaimButton, CtaRole.Primary, "Claim Rewards");
 
             m_Root.SetActive(false);
         }

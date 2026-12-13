@@ -295,11 +295,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5237297274884162
-    m_Localized: 1 guest ran out of patience and left early.
+    m_Localized: 1 guest leaves unhappy after a long wait.
     m_Metadata:
       m_Items: []
   - m_Id: 5237297274884163
-    m_Localized: '{0} guests ran out of patience and left early.'
+    m_Localized: '{0} guests leave unhappy after a long wait.'
     m_Metadata:
       m_Items: []
   references:

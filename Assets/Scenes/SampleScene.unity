@@ -804,7 +804,7 @@ GameObject:
   - component: {fileID: 950871072}
   - component: {fileID: 950871071}
   m_Layer: 0
-  m_Name: Rooms
+  m_Name: Reception
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

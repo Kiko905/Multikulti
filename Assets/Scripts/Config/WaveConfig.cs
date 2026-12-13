@@ -93,6 +93,13 @@ namespace Multikulti.Config
             foreach (var problem in config.Validate())
                 Debug.LogWarning($"Wave config: {problem}");
 
+            // SCRUM-86 (WR2): a wrong utilization_empty would stop empty buildings and the wave could never end,
+            // so it is not only reported: UtilizationRules uses a safe value instead.
+            if (!(config.service.UtilizationEmpty > 0f) || float.IsInfinity(config.service.UtilizationEmpty))
+                Debug.LogError($"Wave config: service.utilization_empty = {config.service.UtilizationEmpty} " +
+                               "would stop buildings without a Worker (WR2); using " +
+                               "UtilizationRules.UtilizationEmptyFallback instead.");
+
             return config;
         }
 
@@ -240,7 +247,9 @@ namespace Multikulti.Config
 
         static void RequirePositive(List<string> problems, string name, float value)
         {
-            if (value == 0f)
+            if (float.IsNaN(value))
+                problems.Add($"{name} is not a number.");
+            else if (value == 0f)
                 problems.Add($"{name} is 0 (placeholder, waiting for a balance value).");
             else if (value < 0f)
                 problems.Add($"{name} must be greater than 0.");

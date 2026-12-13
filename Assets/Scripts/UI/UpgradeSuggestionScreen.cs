@@ -254,7 +254,9 @@ namespace Multikulti.UI
 
         void Offer()
         {
-            var building = Suggested();
+            // SCRUM-129: after the last wave there is no next wave to prepare for, so nothing is suggested.
+            var lastWave = waveLoop.Machine != null && waveLoop.Machine.Wave >= waveLoop.Machine.WaveCount;
+            var building = lastWave ? null : Suggested();
             if (building == null)
             {
                 Hide();
@@ -484,6 +486,8 @@ namespace Multikulti.UI
             m_UpgradeImage = m_UpgradeButton.GetComponent<Image>();
             m_UpgradeButton.GetComponent<LayoutElement>().flexibleWidth = 1.6f;
             m_UpgradeText.color = k_PanelColor;
+            CallToAction.Mark(later, CtaRole.Secondary, "Later");
+            CallToAction.Mark(m_UpgradeButton, CtaRole.Primary, "Upgrade Now");
 
             m_Root.SetActive(false);
         }

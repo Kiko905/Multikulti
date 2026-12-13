@@ -151,6 +151,39 @@ namespace Multikulti.Economy
             return true;
         }
 
+        /// <summary>Boosts of every building for the wave save (SCRUM-85): uses of this wave and remaining time.</summary>
+        public BoostSaveState[] CaptureBoosts(IReadOnlyList<Building> buildings)
+        {
+            var boosts = new List<BoostSaveState>();
+            for (var i = 0; i < buildings.Count; i++)
+            {
+                var queue = buildings[i] != null ? buildings[i].Queue : null;
+                if (queue == null) continue;
+                var uses = m_Rules.UsesThisWave(queue);
+                if (uses == 0) continue;
+                boosts.Add(new BoostSaveState
+                {
+                    building = i, uses = uses, remaining_s = m_Rules.RemainingSeconds(queue, Now)
+                });
+            }
+            return boosts.ToArray();
+        }
+
+        /// <summary>Puts the boosts of a wave save back (SCRUM-85); the Energy for them was already spent.</summary>
+        public void RestoreBoosts(BoostSaveState[] boosts, IReadOnlyList<Building> buildings)
+        {
+            if (boosts == null) return;
+            foreach (var boost in boosts)
+            {
+                if (boost.building < 0 || boost.building >= buildings.Count) continue;
+                var building = buildings[boost.building];
+                if (building == null || building.Queue == null) continue;
+                m_Rules.Restore(building.Queue, boost.uses, boost.remaining_s, Now);
+                if (m_Rules.IsActive(building.Queue))
+                    Started?.Invoke(building);
+            }
+        }
+
         void OnRuleEnded(BuildingQueue queue)
         {
             var building = FindBuilding(queue);
